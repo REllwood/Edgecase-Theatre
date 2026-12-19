@@ -295,6 +295,16 @@ elements.form.addEventListener("submit", async (event) => {
     setProgress("The scene is unavailable. Reload the page to retry.", false);
     return;
   }
+  let frames;
+  try {
+    frames = planMatrix(scene, selectedIds(), selectedDimensions());
+  } catch (error) {
+    setProgress(
+      `Could not render the matrix: ${error instanceof Error ? error.message : String(error)}`,
+      false
+    );
+    return;
+  }
   controller?.abort();
   controller = new AbortController();
   const activeController = controller;
@@ -302,7 +312,6 @@ elements.form.addEventListener("submit", async (event) => {
   elements.cancel.disabled = false;
   elements.frames.replaceChildren();
   try {
-    const frames = planMatrix(scene, selectedIds(), selectedDimensions());
     await withLoading(`Rendering frame 0 of ${frames.length}`, async () => {
       for (const [index, frame] of frames.entries()) {
         if (activeController.signal.aborted) {
