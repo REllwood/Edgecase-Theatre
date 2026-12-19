@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   allFixtures,
+  exportSelectedScene,
   generateHostileFixtures,
   hostileRules,
   isolateRender,
@@ -126,5 +127,19 @@ test("matrix planning rejects an empty fixture selection", () => {
         directions: ["ltr"]
       }),
     (error) => error.path === "selectedFixtureIds"
+  );
+});
+
+test("an exported scene passes validation again, including generated fixtures", () => {
+  const everyId = allFixtures(scene).map((fixture) => fixture.id);
+  const first = exportSelectedScene(scene, everyId);
+  assert.doesNotThrow(() => validateScene(first));
+
+  const reopenedIds = allFixtures(first).map((fixture) => fixture.id);
+  const second = exportSelectedScene(first, reopenedIds);
+  assert.doesNotThrow(() => validateScene(second));
+  assert.deepEqual(
+    second.fixtures.map((fixture) => fixture.id),
+    first.fixtures.map((fixture) => fixture.id)
   );
 });

@@ -391,7 +391,13 @@ export function isolateRender(frame, renderer) {
 
 export function exportSelectedScene(input, selectedFixtureIds) {
   const scene = validateScene(input);
-  const selected = allFixtures(scene).filter((fixture) => selectedFixtureIds.includes(fixture.id));
+  const explicitIds = new Set(scene.fixtures.map((fixture) => fixture.id));
+  const selected = allFixtures(scene).filter(
+    (fixture) => fixture.id !== "baseline" && selectedFixtureIds.includes(fixture.id)
+  );
+  const exportedExplicitIds = new Set(
+    selected.filter((fixture) => explicitIds.has(fixture.id)).map((fixture) => fixture.id)
+  );
   return {
     version: 1,
     id: scene.id,
@@ -399,14 +405,14 @@ export function exportSelectedScene(input, selectedFixtureIds) {
     seed: scene.seed,
     schema: clone(scene.schema),
     baseProps: clone(scene.baseProps),
-    fixtures: selected
-      .filter((fixture) => fixture.id !== "baseline")
-      .map(({ id, name, props, source, trace }) => ({
-        id,
-        name,
-        props,
-        source,
-        ...(trace ? { trace } : {})
-      }))
+    fixtures: selected.flatMap(({ id, name, props, source, trace }) => {
+      // Generated fixtures are rebuilt from the seed whenever a scene is read,
+      // so an exported copy needs its own id to sit beside them.
+      const exportedId = explicitIds.has(id) ? id : `promoted-${id}`;
+      if (exportedId !== id && exportedExplicitIds.has(exportedId)) {
+        return [];
+      }
+      return [{ id: exportedId, name, props, source, ...(trace ? { trace } : {}) }];
+    })
   };
 }

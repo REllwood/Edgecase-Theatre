@@ -23,17 +23,27 @@ function resolveRequest(pathname) {
     return resolve(roots.public, "index.html");
   }
   const segments = pathname.slice(1).split("/");
-  const namedRoot = roots[segments[0]];
+  const namedRoot = Object.hasOwn(roots, segments[0]) ? roots[segments[0]] : undefined;
   const base = namedRoot ?? roots.public;
   const relative = namedRoot ? segments.slice(1).join("/") : segments.join("/");
   const candidate = resolve(base, `.${sep}${relative}`);
-  return candidate.startsWith(`${base}${sep}`) ? candidate : undefined;
+  return candidate === base || candidate.startsWith(`${base}${sep}`) ? candidate : undefined;
+}
+
+function requestedPath(request) {
+  try {
+    const url = new URL(request.url ?? "/", `http://${request.headers.host ?? host}`);
+    const pathname = decodeURIComponent(url.pathname);
+    return pathname.includes("\0") ? undefined : pathname;
+  } catch {
+    return undefined;
+  }
 }
 
 const server = createServer(async (request, response) => {
   try {
-    const url = new URL(request.url ?? "/", `http://${request.headers.host ?? host}`);
-    const file = resolveRequest(decodeURIComponent(url.pathname));
+    const pathname = requestedPath(request);
+    const file = pathname === undefined ? undefined : resolveRequest(pathname);
     if (!file) {
       response.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
       response.end("Invalid path");
@@ -46,7 +56,8 @@ const server = createServer(async (request, response) => {
     });
     response.end(body);
   } catch (error) {
-    const status = error && typeof error === "object" && error.code === "ENOENT" ? 404 : 500;
+    const missing = ["ENOENT", "EISDIR", "ENOTDIR"];
+    const status = error && typeof error === "object" && missing.includes(error.code) ? 404 : 500;
     response.writeHead(status, { "content-type": "text/plain; charset=utf-8" });
     response.end(status === 404 ? "Not found" : "Server error");
   }

@@ -19,7 +19,8 @@ const elements = {
   frames: document.querySelector("#frame-list"),
   warningsOnly: document.querySelector("#warnings-only"),
   export: document.querySelector("#export-button"),
-  exportArea: document.querySelector("#fixture-export")
+  exportArea: document.querySelector("#fixture-export"),
+  findingsEmpty: document.querySelector("#findings-empty")
 };
 
 let scene;
@@ -150,6 +151,15 @@ h1{font-size:15px;margin:0}.route{font-family:Georgia,serif;font-size:23px;line-
 </html>`;
 }
 
+function applyFindingsFilter() {
+  const frames = [...elements.frames.querySelectorAll(".frame")];
+  for (const frame of frames) {
+    frame.hidden = elements.warningsOnly.checked && frame.dataset.finding !== "true";
+  }
+  elements.findingsEmpty.hidden =
+    !elements.warningsOnly.checked || frames.length === 0 || frames.some((frame) => !frame.hidden);
+}
+
 function addFinding(frameElement, finding) {
   frameElement.dataset.finding = "true";
   const item = document.createElement("li");
@@ -190,6 +200,7 @@ async function createFrame(frame, signal) {
   const article = document.createElement("article");
   article.className = "frame";
   article.dataset.finding = "false";
+  article.dataset.direction = frame.direction;
   const heading = document.createElement("header");
   const title = document.createElement("h3");
   title.textContent = frame.fixture.name;
@@ -243,6 +254,8 @@ async function createFrame(frame, signal) {
       nextAction: "Retry this frame in a current browser."
     });
   } else {
+    // Grow the frame to the rendered card so its lower edge is never clipped.
+    iframe.height = String(documentRoot.scrollHeight);
     if (documentRoot.scrollWidth > documentRoot.clientWidth) {
       addFinding(article, {
         rule: "horizontal-overflow",
@@ -289,14 +302,24 @@ elements.form.addEventListener("submit", async (event) => {
     setProgress("The scene is unavailable. Reload the page to retry.", false);
     return;
   }
+  let frames;
+  try {
+    frames = planMatrix(scene, selectedIds(), selectedDimensions());
+  } catch (error) {
+    setProgress(
+      `Could not render the matrix: ${error instanceof Error ? error.message : String(error)}`,
+      false
+    );
+    return;
+  }
   controller?.abort();
   controller = new AbortController();
   const activeController = controller;
   elements.render.disabled = true;
   elements.cancel.disabled = false;
   elements.frames.replaceChildren();
+  applyFindingsFilter();
   try {
-    const frames = planMatrix(scene, selectedIds(), selectedDimensions());
     await withLoading(`Rendering frame 0 of ${frames.length}`, async () => {
       for (const [index, frame] of frames.entries()) {
         if (activeController.signal.aborted) {
@@ -304,6 +327,7 @@ elements.form.addEventListener("submit", async (event) => {
         }
         setProgress(`Rendering frame ${index + 1} of ${frames.length}`, true);
         await createFrame(frame, activeController.signal);
+        applyFindingsFilter();
         await nextPaint();
       }
     });
@@ -313,6 +337,7 @@ elements.form.addEventListener("submit", async (event) => {
       setProgress("Rendering cancelled. Completed frames remain available for review.", false);
     }
   } finally {
+    applyFindingsFilter();
     if (controller === activeController) {
       controller = undefined;
       elements.render.disabled = false;
@@ -338,11 +363,7 @@ elements.export.addEventListener("click", async () => {
   }
 });
 
-elements.warningsOnly.addEventListener("change", () => {
-  for (const frame of elements.frames.querySelectorAll(".frame")) {
-    frame.hidden = elements.warningsOnly.checked && frame.dataset.finding !== "true";
-  }
-});
+elements.warningsOnly.addEventListener("change", applyFindingsFilter);
 
 for (const control of [elements.viewport, elements.theme, elements.direction]) {
   control.addEventListener("change", updateEstimate);

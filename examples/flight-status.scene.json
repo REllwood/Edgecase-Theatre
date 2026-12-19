@@ -34,7 +34,7 @@
     {
       "id": "long-airport",
       "name": "Thirty-character airport name",
-      "props": { "destination": "Llanfairpwllgwyngyll Airport" }
+      "props": { "destination": "Llanfairpwllgwyngyll Aerodrome" }
     },
     {
       "id": "cancelled",

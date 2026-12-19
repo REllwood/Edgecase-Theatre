@@ -232,6 +232,7 @@ textarea {
   background: #ecece6;
   border: 1px solid #929991;
   min-width: 0;
+  overflow-x: auto;
   padding: 0.8rem;
 }
 
@@ -265,8 +266,20 @@ textarea {
   background: #fff;
   border: 0;
   display: block;
-  max-width: 100%;
   resize: horizontal;
+}
+
+/* A right-to-left frame that is wider than its card opens at its start, the right edge. */
+.frame[data-direction="rtl"] {
+  direction: rtl;
+}
+
+.frame[data-direction="rtl"] > * {
+  direction: ltr;
+}
+
+.frame[data-direction="rtl"] iframe {
+  margin-right: auto;
 }
 
 .findings {
