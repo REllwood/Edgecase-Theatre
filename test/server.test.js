@@ -60,3 +60,9 @@ test("malformed request paths return 400 rather than a server error", async () =
   }
   assert.equal(await statusOf("/", { host: "exa mple" }), 400, "malformed Host header");
 });
+
+test("paths named after built-in object members are treated as missing files", async () => {
+  for (const path of ["/constructor", "/toString", "/hasOwnProperty/a", "/__proto__/x"]) {
+    assert.equal(await statusOf(path), 404, path);
+  }
+});

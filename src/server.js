@@ -23,7 +23,7 @@ function resolveRequest(pathname) {
     return resolve(roots.public, "index.html");
   }
   const segments = pathname.slice(1).split("/");
-  const namedRoot = roots[segments[0]];
+  const namedRoot = Object.hasOwn(roots, segments[0]) ? roots[segments[0]] : undefined;
   const base = namedRoot ?? roots.public;
   const relative = namedRoot ? segments.slice(1).join("/") : segments.join("/");
   const candidate = resolve(base, `.${sep}${relative}`);
