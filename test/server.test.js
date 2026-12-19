@@ -66,3 +66,9 @@ test("paths named after built-in object members are treated as missing files", a
     assert.equal(await statusOf(path), 404, path);
   }
 });
+
+test("folders and paths below a file return 404", async () => {
+  for (const path of ["/src", "/src/", "/examples/", "/public", "/app.js/extra"]) {
+    assert.equal(await statusOf(path), 404, path);
+  }
+});

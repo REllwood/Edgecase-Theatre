@@ -27,7 +27,7 @@ function resolveRequest(pathname) {
   const base = namedRoot ?? roots.public;
   const relative = namedRoot ? segments.slice(1).join("/") : segments.join("/");
   const candidate = resolve(base, `.${sep}${relative}`);
-  return candidate.startsWith(`${base}${sep}`) ? candidate : undefined;
+  return candidate === base || candidate.startsWith(`${base}${sep}`) ? candidate : undefined;
 }
 
 function requestedPath(request) {
@@ -56,7 +56,8 @@ const server = createServer(async (request, response) => {
     });
     response.end(body);
   } catch (error) {
-    const status = error && typeof error === "object" && error.code === "ENOENT" ? 404 : 500;
+    const missing = ["ENOENT", "EISDIR", "ENOTDIR"];
+    const status = error && typeof error === "object" && missing.includes(error.code) ? 404 : 500;
     response.writeHead(status, { "content-type": "text/plain; charset=utf-8" });
     response.end(status === 404 ? "Not found" : "Server error");
   }
