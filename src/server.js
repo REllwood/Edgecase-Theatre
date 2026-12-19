@@ -30,10 +30,20 @@ function resolveRequest(pathname) {
   return candidate.startsWith(`${base}${sep}`) ? candidate : undefined;
 }
 
-const server = createServer(async (request, response) => {
+function requestedPath(request) {
   try {
     const url = new URL(request.url ?? "/", `http://${request.headers.host ?? host}`);
-    const file = resolveRequest(decodeURIComponent(url.pathname));
+    const pathname = decodeURIComponent(url.pathname);
+    return pathname.includes("\0") ? undefined : pathname;
+  } catch {
+    return undefined;
+  }
+}
+
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = requestedPath(request);
+    const file = pathname === undefined ? undefined : resolveRequest(pathname);
     if (!file) {
       response.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
       response.end("Invalid path");
