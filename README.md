@@ -17,7 +17,7 @@ Components get built with tidy sample data. Then production sends a missing logo
 - Expands a scene file into named hostile fixtures, like "Missing airline logo" or "Thirty-character airport name"
 - Validates hand-written cases down to the exact property path
 - Plans a repeatable matrix of viewport, colour scheme and text direction
-- Renders each case in its own isolated frame, so one crash doesn't take down the rest
+- Renders each case in its own isolated frame, so one crash does not take down the rest
 - Flags overflow and missing image text
 - Exports the cases you pick as readable JSON
 
