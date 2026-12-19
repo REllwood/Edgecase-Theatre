@@ -19,7 +19,8 @@ const elements = {
   frames: document.querySelector("#frame-list"),
   warningsOnly: document.querySelector("#warnings-only"),
   export: document.querySelector("#export-button"),
-  exportArea: document.querySelector("#fixture-export")
+  exportArea: document.querySelector("#fixture-export"),
+  findingsEmpty: document.querySelector("#findings-empty")
 };
 
 let scene;
@@ -151,9 +152,12 @@ h1{font-size:15px;margin:0}.route{font-family:Georgia,serif;font-size:23px;line-
 }
 
 function applyFindingsFilter() {
-  for (const frame of elements.frames.querySelectorAll(".frame")) {
+  const frames = [...elements.frames.querySelectorAll(".frame")];
+  for (const frame of frames) {
     frame.hidden = elements.warningsOnly.checked && frame.dataset.finding !== "true";
   }
+  elements.findingsEmpty.hidden =
+    !elements.warningsOnly.checked || frames.length === 0 || frames.some((frame) => !frame.hidden);
 }
 
 function addFinding(frameElement, finding) {
@@ -313,6 +317,7 @@ elements.form.addEventListener("submit", async (event) => {
   elements.render.disabled = true;
   elements.cancel.disabled = false;
   elements.frames.replaceChildren();
+  applyFindingsFilter();
   try {
     await withLoading(`Rendering frame 0 of ${frames.length}`, async () => {
       for (const [index, frame] of frames.entries()) {
