@@ -150,6 +150,12 @@ h1{font-size:15px;margin:0}.route{font-family:Georgia,serif;font-size:23px;line-
 </html>`;
 }
 
+function applyFindingsFilter() {
+  for (const frame of elements.frames.querySelectorAll(".frame")) {
+    frame.hidden = elements.warningsOnly.checked && frame.dataset.finding !== "true";
+  }
+}
+
 function addFinding(frameElement, finding) {
   frameElement.dataset.finding = "true";
   const item = document.createElement("li");
@@ -304,6 +310,7 @@ elements.form.addEventListener("submit", async (event) => {
         }
         setProgress(`Rendering frame ${index + 1} of ${frames.length}`, true);
         await createFrame(frame, activeController.signal);
+        applyFindingsFilter();
         await nextPaint();
       }
     });
@@ -313,6 +320,7 @@ elements.form.addEventListener("submit", async (event) => {
       setProgress("Rendering cancelled. Completed frames remain available for review.", false);
     }
   } finally {
+    applyFindingsFilter();
     if (controller === activeController) {
       controller = undefined;
       elements.render.disabled = false;
@@ -338,11 +346,7 @@ elements.export.addEventListener("click", async () => {
   }
 });
 
-elements.warningsOnly.addEventListener("change", () => {
-  for (const frame of elements.frames.querySelectorAll(".frame")) {
-    frame.hidden = elements.warningsOnly.checked && frame.dataset.finding !== "true";
-  }
-});
+elements.warningsOnly.addEventListener("change", applyFindingsFilter);
 
 for (const control of [elements.viewport, elements.theme, elements.direction]) {
   control.addEventListener("change", updateEstimate);
