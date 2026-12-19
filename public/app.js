@@ -200,6 +200,7 @@ async function createFrame(frame, signal) {
   const article = document.createElement("article");
   article.className = "frame";
   article.dataset.finding = "false";
+  article.dataset.direction = frame.direction;
   const heading = document.createElement("header");
   const title = document.createElement("h3");
   title.textContent = frame.fixture.name;

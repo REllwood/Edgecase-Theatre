@@ -269,6 +269,19 @@ textarea {
   resize: horizontal;
 }
 
+/* A right-to-left frame that is wider than its card opens at its start, the right edge. */
+.frame[data-direction="rtl"] {
+  direction: rtl;
+}
+
+.frame[data-direction="rtl"] > * {
+  direction: ltr;
+}
+
+.frame[data-direction="rtl"] iframe {
+  margin-right: auto;
+}
+
 .findings {
   color: #792c1c;
   font-size: 0.76rem;
