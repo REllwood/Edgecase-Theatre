@@ -249,6 +249,8 @@ async function createFrame(frame, signal) {
       nextAction: "Retry this frame in a current browser."
     });
   } else {
+    // Grow the frame to the rendered card so its lower edge is never clipped.
+    iframe.height = String(documentRoot.scrollHeight);
     if (documentRoot.scrollWidth > documentRoot.clientWidth) {
       addFinding(article, {
         rule: "horizontal-overflow",
